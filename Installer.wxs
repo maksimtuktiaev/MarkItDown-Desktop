@@ -1,0 +1,25 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="MarkItDown Desktop" Manufacturer="MarkItDown Desktop"
+           Version="1.0.0" UpgradeCode="C10D05E3-E2F1-44DD-9572-AB9FF1214ADE"
+           Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <Icon Id="AppIcon" SourceFile="MarkItDown.ico" />
+    <Property Id="ARPPRODUCTICON" Value="AppIcon" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="MarkItDown Desktop" />
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut" Guid="9E21612C-78BB-491D-8191-8D91714286AB">
+        <Shortcut Id="LaunchApp" Name="MarkItDown Desktop" Target="[INSTALLFOLDER]MarkItDown Desktop.exe"
+                  WorkingDirectory="INSTALLFOLDER" Icon="AppIcon" />
+        <RegistryValue Root="HKLM" Key="Software\MarkItDownDesktop" Name="Installed"
+                       Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+    <Feature Id="Application">
+      <ComponentRef Id="StartMenuShortcut" />
+      <Files Directory="INSTALLFOLDER" Include="dist\MarkItDown Desktop\**" />
+    </Feature>
+  </Package>
+</Wix>

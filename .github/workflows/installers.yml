@@ -1,0 +1,97 @@
+name: Build installers
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  installer:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            artifact: windows-x64
+          - os: macos-15
+            artifact: macos-arm64
+          - os: macos-15-intel
+            artifact: macos-intel
+          - os: ubuntu-22.04
+            artifact: linux-amd64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up WiX
+        if: runner.os == 'Windows'
+        run: dotnet tool install wix --version 6.0.2 --global
+      - name: Set up Linux GUI test dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth libx11-6 libxext6 libxft2 libxrender1 libfontconfig1
+      - run: python -m pip install -r requirements.txt
+      - run: python build.py
+      - name: Test Windows install and uninstall
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $msi = (Get-ChildItem release/*.msi).FullName
+          $install = Start-Process msiexec.exe -ArgumentList ('/i "' + $msi + '" /qn /norestart') -Wait -PassThru
+          if ($install.ExitCode -ne 0) { throw "Install failed: $($install.ExitCode)" }
+          try {
+            $app = Join-Path $env:ProgramFiles 'MarkItDown Desktop\MarkItDown Desktop.exe'
+            $report = Join-Path $env:RUNNER_TEMP 'conversion-result.txt'
+            $test = Start-Process -FilePath $app -ArgumentList ('--self-test "' + $report + '"') -Wait -PassThru
+            if ($test.ExitCode -ne 0 -or (Get-Content -LiteralPath $report -Raw) -ne 'OK') { throw 'Conversion failed' }
+          } finally {
+            $remove = Start-Process msiexec.exe -ArgumentList ('/x "' + $msi + '" /qn /norestart') -Wait -PassThru
+            if ($remove.ExitCode -ne 0) { throw "Uninstall failed: $($remove.ExitCode)" }
+          }
+      - name: Test macOS disk image
+        if: runner.os == 'macOS'
+        run: |
+          mount_dir="$(mktemp -d)"
+          hdiutil attach release/*.dmg -nobrowse -mountpoint "$mount_dir"
+          trap 'hdiutil detach "$mount_dir"' EXIT
+          "$mount_dir/MarkItDown Desktop.app/Contents/MacOS/MarkItDown Desktop" --self-test "$RUNNER_TEMP/conversion-result.txt"
+          test "$(cat "$RUNNER_TEMP/conversion-result.txt")" = OK
+      - name: Test Linux install, window and uninstall
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get install -y ./release/*.deb
+          trap 'sudo apt-get remove -y markitdown-desktop' EXIT
+          app="/opt/markitdown-desktop/MarkItDown Desktop"
+          "$app" --self-test "$RUNNER_TEMP/conversion-result.txt"
+          test "$(cat "$RUNNER_TEMP/conversion-result.txt")" = OK
+          timeout 30 xvfb-run -a "$app" --smoke-test-window
+      - uses: actions/upload-artifact@v4
+        with:
+          name: markitdown-${{ matrix.artifact }}
+          path: release/*
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: installer
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: markitdown-*
+          merge-multiple: true
+          path: release
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" release/*.msi release/*.dmg release/*.deb \
+            --repo "$GITHUB_REPOSITORY" --verify-tag --title "MarkItDown Desktop $GITHUB_REF_NAME" --generate-notes
