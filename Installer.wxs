@@ -1,6 +1,6 @@
 <Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
   <Package Name="MarkItDown Desktop" Manufacturer="MarkItDown Desktop"
-           Version="1.0.0" UpgradeCode="C10D05E3-E2F1-44DD-9572-AB9FF1214ADE"
+           Version="1.0.1" UpgradeCode="C10D05E3-E2F1-44DD-9572-AB9FF1214ADE"
            Scope="perMachine">
     <MajorUpgrade DowngradeErrorMessage="A newer version is already installed." />
     <MediaTemplate EmbedCab="yes" />

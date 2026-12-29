@@ -8,8 +8,8 @@
 
 ### Windows
 
-1. Нажмите **[Скачать для Windows 10/11 (MSI, x64)](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/download/v1.0.0/markitdown-desktop-1.0.0-windows-x64.msi)**.
-2. Откройте скачанный файл из папки **Загрузки**. Для установки могут потребоваться права администратора. MSI не подписан.
+1. Нажмите **[Скачать для Windows 10/11 (EXE, x64)](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/download/v1.0.1/markitdown-desktop-1.0.1-windows-x64-setup.exe)**.
+2. Откройте скачанный EXE из папки **Загрузки**, прочитайте условия установки и нажмите **Install** после их принятия. Для установки могут потребоваться права администратора. Установщик не подписан.
 3. Откройте меню **Пуск**, найдите **MarkItDown Desktop** и запустите его.
 
 ### macOS
@@ -29,7 +29,7 @@ sudo apt install ./markitdown-desktop_1.0.0_amd64.deb
 
 3. Запустите **MarkItDown Desktop** из меню приложений.
 
-[Все файлы релиза](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/tag/v1.0.0#assets) находятся в разделе **Assets**. Файлы **Source code** содержат исходники для разработчиков.
+[Все файлы релиза](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/latest#assets) находятся в разделе **Assets**. Файлы **Source code** содержат исходники для разработчиков.
 
 ## Использование
 
@@ -47,7 +47,7 @@ sudo apt install ./markitdown-desktop_1.0.0_amd64.deb
 
 ## Сборка из исходников
 
-Для сборки на целевой платформе нужны Python 3.11 и Tk. Windows требует WiX 6.0.2, Linux — dpkg-deb. Для Linux используется Ubuntu 22.04 как база сборки.
+Для сборки на целевой платформе нужен Python 3.11. Windows использует оригинальный интерфейс на C# и WinForms, системный компилятор .NET Framework и WiX 6.0.2. macOS и Linux используют интерфейс на Tk. Для DEB нужны Ubuntu 22.04 как база сборки и dpkg-deb.
 
 ```sh
 python -m pip install -r requirements.txt
@@ -58,7 +58,7 @@ python build.py
 
 ## Подпись для распространения
 
-Для подписи MSI задайте `WINDOWS_CERT_SHA1` с отпечатком сертификата подписи кода в хранилище Windows. `signtool.exe` из Windows SDK должен быть доступен в PATH.
+Для подписи EXE и MSI задайте `WINDOWS_CERT_SHA1` с отпечатком сертификата подписи кода в хранилище Windows. `signtool.exe` из Windows SDK должен быть доступен в PATH.
 
 Для подписи и нотарификации macOS установите сертификат **Developer ID Application**, задайте `APPLE_SIGN_IDENTITY` и создайте профиль `xcrun notarytool store-credentials`. Укажите имя профиля в `APPLE_NOTARY_PROFILE`. При сборке с этими переменными скрипт подписывает приложение и DMG, отправляет DMG в Apple и прикрепляет нотариальный билет.
 

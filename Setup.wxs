@@ -1,0 +1,15 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:bal="http://wixtoolset.org/schemas/v4/wxs/bal">
+  <Bundle Name="MarkItDown Desktop" Manufacturer="MarkItDown Desktop"
+          Version="1.0.1.0" UpgradeCode="4328F31C-C0B8-4C3E-9712-183DCEAFEDD9"
+          IconSourceFile="MarkItDown.ico">
+    <BootstrapperApplication>
+      <bal:WixStandardBootstrapperApplication Theme="rtfLargeLicense"
+          LicenseFile="SetupTerms.rtf" LogoFile="MarkItDown.png"
+          SuppressOptionsUI="yes" ShowVersion="yes" />
+    </BootstrapperApplication>
+    <Chain>
+      <MsiPackage SourceFile="release\markitdown-desktop-1.0.1-windows-x64.msi" />
+    </Chain>
+  </Bundle>
+</Wix>

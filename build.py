@@ -1,5 +1,6 @@
 """Run on the target operating system after installing requirements.txt."""
 
+from importlib.metadata import distributions
 import os
 from pathlib import Path
 import platform
@@ -14,7 +15,8 @@ from create_icon import main as create_icon
 ROOT = Path(__file__).resolve().parent
 NAME = "MarkItDown Desktop"
 SLUG = "markitdown-desktop"
-VERSION = "1.0.0"
+VERSION = "1.0.1"
+WIX_EXTENSION = "WixToolset.BootstrapperApplications.wixext/6.0.2"
 
 
 def run(*args):
@@ -36,9 +38,61 @@ def package_windows(release, bundle):
         "-pdbtype", "none", "-out", product)
     certificate = os.environ.get("WINDOWS_CERT_SHA1")
     if certificate:
-        run("signtool", "sign", "/sha1", certificate, "/fd", "SHA256", "/tr",
-            "http://timestamp.digicert.com", "/td", "SHA256", product)
-        run("signtool", "verify", "/pa", product)
+        sign_windows(product, certificate)
+    setup = release / f"{SLUG}-{VERSION}-windows-x64-setup.exe"
+    wix = os.environ.get("WIX_EXE", "wix")
+    run(wix, "extension", "add", "-g", WIX_EXTENSION)
+    run(wix, "build", "Setup.wxs", "-arch", "x64", "-ext", WIX_EXTENSION.split("/")[0],
+        "-pdbtype", "none", "-out", setup)
+    if certificate:
+        engine = release / "burn-engine.exe"
+        run(wix, "burn", "detach", setup, "-engine", engine)
+        sign_windows(engine, certificate)
+        run(wix, "burn", "reattach", setup, "-engine", engine, "-o", setup)
+        engine.unlink()
+        sign_windows(setup, certificate)
+
+
+def sign_windows(path, certificate):
+    run("signtool", "sign", "/sha1", certificate, "/fd", "SHA256", "/tr",
+        "http://timestamp.digicert.com", "/td", "SHA256", path)
+    run("signtool", "verify", "/pa", path)
+
+
+def copy_license_notices(bundle):
+    notices = bundle / "Licenses"
+    for distribution in distributions():
+        for entry in distribution.files or ():
+            if not any(folder.endswith(".dist-info") for folder in entry.parts[:-1]):
+                continue
+            if "licenses" not in entry.parts and not entry.name.upper().startswith(("LICENSE", "NOTICE", "COPYING")):
+                continue
+            source = Path(distribution.locate_file(entry))
+            if source.is_file():
+                destination = notices / Path(*entry.parts)
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(source, destination)
+    python_license = Path(sys.base_prefix) / "LICENSE.txt"
+    if python_license.is_file():
+        notices.mkdir(exist_ok=True)
+        shutil.copy2(python_license, notices / "Python-LICENSE.txt")
+
+
+def build_windows(dist):
+    backend = "MarkItDown Backend"
+    run(sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--console",
+        "--name", backend, "--collect-all", "magika", "--collect-all", "markitdown",
+        "--copy-metadata", "markitdown", "windows_backend.py")
+    bundle = dist / NAME
+    if bundle.exists():
+        shutil.rmtree(bundle)
+    bundle.mkdir()
+    shutil.move(dist / backend, bundle / "backend")
+    compiler = Path(os.environ["WINDIR"]) / "Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+    run(compiler, "/nologo", "/target:winexe", "/optimize+", "/codepage:65001",
+        "/reference:System.Windows.Forms.dll", "/reference:System.Drawing.dll",
+        "/win32icon:MarkItDown.ico", f"/out:{bundle / (NAME + '.exe')}", "MarkItDownDesktop.cs")
+    copy_license_notices(bundle)
 
 
 def package_macos(release, dist):
@@ -93,6 +147,13 @@ def main():
     if sys.platform in {"win32", "linux"} and platform.machine().lower() not in {"amd64", "x86_64"}:
         raise RuntimeError("Windows and Linux builds currently target x64.")
     create_icon()
+    release = ROOT / "release"
+    release.mkdir(exist_ok=True)
+    dist = ROOT / "dist"
+    if sys.platform == "win32":
+        build_windows(dist)
+        package_windows(release, dist / NAME)
+        return
     icon = {"win32": "MarkItDown.ico", "darwin": "MarkItDown.icns"}.get(sys.platform, "MarkItDown.png")
     signing = os.environ.get("APPLE_SIGN_IDENTITY") if sys.platform == "darwin" else None
     options = ["--codesign-identity", signing, "--osx-entitlements-file", "macos-entitlements.plist"] if signing else []
@@ -101,12 +162,7 @@ def main():
         "--add-data", "MarkItDown.png:.", "--collect-all", "tkinterdnd2",
         "--collect-all", "magika", "--collect-all", "markitdown", "--copy-metadata", "markitdown",
         *options, "app.py")
-    release = ROOT / "release"
-    release.mkdir(exist_ok=True)
-    dist = ROOT / "dist"
-    if sys.platform == "win32":
-        package_windows(release, dist / NAME)
-    elif sys.platform == "darwin":
+    if sys.platform == "darwin":
         package_macos(release, dist)
     elif sys.platform == "linux":
         package_linux(release, dist / NAME)

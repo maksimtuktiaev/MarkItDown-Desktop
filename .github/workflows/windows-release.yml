@@ -1,0 +1,76 @@
+name: Publish Windows installer update
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: dotnet tool install wix --version 6.0.2 --global
+      - run: python -m pip install -r requirements.txt
+      - run: python build.py
+      - name: Upgrade from v1.0.0 and test the installed WinForms app
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.0.0 --repo "$env:GITHUB_REPOSITORY" --pattern '*.msi' --dir prior
+          if ($LASTEXITCODE -ne 0) { throw 'Could not download the previous installer' }
+          $msi = (Get-ChildItem prior/*.msi).FullName
+          $setup = (Get-ChildItem release/*-setup.exe).FullName
+          function Run-Installer($file, $arguments) {
+            $process = Start-Process -FilePath $file -ArgumentList $arguments -Wait -PassThru
+            if ($process.ExitCode -ne 0) { throw "Installer failed: $($process.ExitCode)" }
+          }
+          Run-Installer msiexec.exe ('/i "' + $msi + '" /qn /norestart')
+          $installLog = Join-Path $env:RUNNER_TEMP 'setup-install.log'
+          $uninstallLog = Join-Path $env:RUNNER_TEMP 'setup-uninstall.log'
+          try {
+            Run-Installer $setup ('/quiet /norestart /log "' + $installLog + '"')
+            $app = Join-Path $env:ProgramFiles 'MarkItDown Desktop\MarkItDown Desktop.exe'
+            [Reflection.AssemblyName]::GetAssemblyName($app) | Out-Null
+            $report = Join-Path $env:RUNNER_TEMP 'conversion-result.txt'
+            Run-Installer $app ('--self-test "' + $report + '"')
+            if ((Get-Content -LiteralPath $report -Raw) -ne 'OK') { throw 'Conversion failed' }
+            Run-Installer $app '--smoke-test-window'
+            Run-Installer $setup ('/uninstall /quiet /norestart /log "' + $uninstallLog + '"')
+            if (Test-Path -LiteralPath $app) { throw 'Application remained installed' }
+          } catch {
+            foreach ($log in @($installLog, $uninstallLog)) {
+              if (Test-Path -LiteralPath $log) { Get-Content $log -Tail 60 }
+            }
+            throw
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-update
+          path: |
+            release/*.exe
+            release/*.msi
+          if-no-files-found: error
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows-update
+          path: release
+      - name: Publish the fixed Windows installer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download v1.0.0 --repo "$GITHUB_REPOSITORY" --pattern '*.dmg' --pattern '*.deb' --dir release
+          gh release create v1.0.1 release/* --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" --title "MarkItDown Desktop v1.0.1" \
+            --notes 'Windows: восстановлен оригинальный интерфейс WinForms и добавлен EXE-установщик. Для обычной установки скачайте файл **windows-x64-setup.exe**. Пакеты macOS и Linux перенесены из v1.0.0. Windows-установщики не подписаны.'
