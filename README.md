@@ -2,6 +2,10 @@
 
 Графическое приложение для Windows, macOS и Linux. Преобразует PDF, Word, Excel, PowerPoint и другие форматы в Markdown через [Microsoft MarkItDown](https://github.com/microsoft/markitdown). Готовые файлы можно сразу прикрепить к чату с нейросетью.
 
+**Надоело тратить токены на изображения страниц, когда ChatGPT нужен только текст? MarkItDown Desktop в помощь.** Преобразуйте документ в `.md` и прикрепите его к чату. Когда модель обрабатывает и текст, и изображения страниц PDF, Markdown помогает сократить расход токенов. Если из PDF извлекается только текст, разница обычно небольшая. Если нужны диаграммы, фотографии или внешний вид страниц, загрузите исходный PDF. [Как OpenAI API обрабатывает PDF](https://developers.openai.com/api/docs/guides/file-inputs)
+
+![Условный пример расхода токенов. В режиме только текста PDF и Markdown занимают по 4 000 токенов. Если модель также получает изображения страниц, PDF занимает 12 000 токенов, а Markdown — 4 000.](docs/screenshots/pdf-vs-markdown-tokens.png)
+
 ## Скачать и установить
 
 Нажмите ссылку для своей системы. Установщик скачается сразу. Вход в GitHub и отдельная установка Python не нужны.
@@ -30,6 +34,16 @@ sudo apt install ./markitdown-desktop_1.0.0_amd64.deb
 3. Запустите **MarkItDown Desktop** из меню приложений.
 
 [Все файлы релиза](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/latest#assets) находятся в разделе **Assets**. Файлы **Source code** содержат исходники для разработчиков.
+
+## Как выглядит приложение
+
+Главное окно Windows с перетаскиванием файлов и кнопкой выбора через Проводник.
+
+![Главное окно MarkItDown Desktop](docs/screenshots/windows-main.png)
+
+После конвертации внизу появляется имя готового файла. Приложение открывает папку результатов в Проводнике.
+
+![MarkItDown Desktop после конвертации тестового PDF](docs/screenshots/windows-converted.png)
 
 ## Использование
 
