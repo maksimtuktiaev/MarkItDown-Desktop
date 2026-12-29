@@ -2,34 +2,34 @@
 
 Графическое приложение для Windows, macOS и Linux. Преобразует PDF, Word, Excel, PowerPoint и другие форматы в Markdown через [Microsoft MarkItDown](https://github.com/microsoft/markitdown). Готовые файлы можно сразу прикрепить к чату с нейросетью.
 
-## Установка
+## Скачать и установить
 
-Скачайте подходящий файл на странице [Releases](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/latest). Установщики включают Python и зависимости конвертера.
-
-| Система | Пакет | Целевая платформа |
-| --- | --- | --- |
-| Windows 10/11 | `*-windows-x64.msi` | x64 |
-| macOS | `*-macos-arm64.dmg` | Apple Silicon |
-| macOS | `*-macos-x86_64.dmg` | Intel |
-| Linux | DEB | Debian 12 / Ubuntu 22.04 и новее, x64 |
+Нажмите ссылку для своей системы. Установщик скачается сразу. Вход в GitHub и отдельная установка Python не нужны.
 
 ### Windows
 
-Откройте MSI, дождитесь завершения установки и найдите **MarkItDown Desktop** в меню «Пуск». Для установки могут потребоваться права администратора. Удаление доступно в **Параметры → Приложения → Установленные приложения**.
+1. Нажмите **[Скачать для Windows 10/11 (MSI, x64)](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/download/v1.0.0/markitdown-desktop-1.0.0-windows-x64.msi)**.
+2. Откройте скачанный файл из папки **Загрузки**. Для установки могут потребоваться права администратора. MSI не подписан.
+3. Откройте меню **Пуск**, найдите **MarkItDown Desktop** и запустите его.
 
 ### macOS
 
-Посмотрите тип процессора в ** → Об этом Mac**. Откройте подходящий DMG и перетащите **MarkItDown Desktop.app** в **Applications**. Запустите приложение из этой папки. Сборки без Developer ID и нотарификации могут потребовать подтверждения в **Системные настройки → Конфиденциальность и безопасность**. Подтверждайте запуск только после проверки источника файла. Для удаления переместите приложение из **Applications** в Корзину.
+1. Откройте ** → Об этом Mac**. Если там указан Intel, нажмите **[Скачать для Mac с Intel (DMG)](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/download/v1.0.0/markitdown-desktop-1.0.0-macos-x86_64.dmg)**. Для Mac с чипом Apple проверьте наличие файла `*-macos-arm64.dmg` в [списке файлов релиза](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/tag/v1.0.0#assets).
+2. Откройте скачанный DMG и перетащите **MarkItDown Desktop.app** в **Applications (Программы)**.
+3. Запустите приложение из папки **Программы**. Сборки без нотарификации могут потребовать подтверждения в **Системные настройки → Конфиденциальность и безопасность**.
 
 ### Linux
 
-Откройте терминал в папке со скачанным DEB и выполните:
+1. Нажмите **[Скачать для Debian 12 или Ubuntu 22.04 и новее (DEB, x64)](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/download/v1.0.0/markitdown-desktop_1.0.0_amd64.deb)**.
+2. Откройте скачанный DEB через центр приложений и нажмите **Установить**. Если такой кнопки нет, откройте терминал в папке со скачанным файлом и выполните:
 
 ```sh
 sudo apt install ./markitdown-desktop_1.0.0_amd64.deb
 ```
 
-Запустите **MarkItDown Desktop** из меню приложений. Удаление — `sudo apt remove markitdown-desktop`.
+3. Запустите **MarkItDown Desktop** из меню приложений.
+
+[Все файлы релиза](https://github.com/maksimtuktiaev/MarkItDown-Desktop/releases/tag/v1.0.0#assets) находятся в разделе **Assets**. Файлы **Source code** содержат исходники для разработчиков.
 
 ## Использование
 

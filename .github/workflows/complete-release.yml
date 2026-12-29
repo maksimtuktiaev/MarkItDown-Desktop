@@ -1,0 +1,79 @@
+name: Complete an interrupted release
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_run:
+        description: Successful artifact source run ID
+        required: true
+        type: string
+      release_tag:
+        description: Existing release tag
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  publish-tested:
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ inputs.source_run }}
+          pattern: markitdown-*
+          merge-multiple: true
+          path: release
+      - name: Publish completed installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          shopt -s nullglob
+          msi=(release/*.msi)
+          deb=(release/*.deb)
+          intel=(release/*-macos-x86_64.dmg)
+          arm=(release/*-macos-arm64.dmg)
+          test "${#msi[@]}" -eq 1
+          test "${#deb[@]}" -eq 1
+          test "${#intel[@]}" -eq 1
+          packages=("${msi[@]}" "${deb[@]}" "${intel[@]}" "${arm[@]}")
+          if gh release view "$RELEASE_TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$RELEASE_TAG" "${packages[@]}" --repo "$GITHUB_REPOSITORY" --clobber
+          else
+            gh release create "$RELEASE_TAG" "${packages[@]}" --repo "$GITHUB_REPOSITORY" \
+              --verify-tag --title "MarkItDown Desktop $RELEASE_TAG" \
+              --notes 'Скачайте установщик для своей системы в разделе **Assets**. Пакеты включают Python и MarkItDown. Windows MSI не подписан. Образы macOS без нотарификации.'
+          fi
+
+  apple-silicon:
+    needs: publish-tested
+    runs-on: macos-26
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.release_tag }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m pip install -r requirements.txt
+      - run: python build.py
+      - name: Test and attach the Apple Silicon image
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          test "$(uname -m)" = arm64
+          mount_dir="$(mktemp -d)"
+          hdiutil attach release/*-macos-arm64.dmg -nobrowse -mountpoint "$mount_dir"
+          trap 'hdiutil detach "$mount_dir"' EXIT
+          "$mount_dir/MarkItDown Desktop.app/Contents/MacOS/MarkItDown Desktop" --self-test "$RUNNER_TEMP/conversion-result.txt"
+          test "$(cat "$RUNNER_TEMP/conversion-result.txt")" = OK
+          gh release upload "$RELEASE_TAG" release/*-macos-arm64.dmg --repo "$GITHUB_REPOSITORY" --clobber
